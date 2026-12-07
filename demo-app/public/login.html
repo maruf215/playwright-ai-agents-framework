@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in · Demo Bank</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header>
+    <span class="brand">Demo Bank</span>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="login-heading">
+      <h1 id="login-heading">Sign in to Demo Bank</h1>
+      <div class="alert alert-success" role="status" data-testid="logout-message" hidden>You have been signed out.</div>
+      <div class="alert alert-error" role="alert" data-testid="login-error" hidden></div>
+      <form id="login-form" data-testid="login-form" novalidate>
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username" data-testid="username-input" />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" data-testid="password-input" />
+        <button type="submit" data-testid="login-button">Sign in</button>
+      </form>
+      <p class="hint">Demo users: <code>alice</code> / <code>Password123!</code> and <code>bob</code> / <code>Password456!</code> (synthetic data).</p>
+    </section>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    if (params.get('loggedOut')) document.querySelector('[data-testid="logout-message"]').hidden = false;
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const error = document.querySelector('[data-testid="login-error"]');
+      error.hidden = true;
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('username').value,
+          password: document.getElementById('password').value,
+        }),
+      });
+      if (res.ok) {
+        window.location.href = '/dashboard';
+      } else {
+        const body = await res.json().catch(() => ({}));
+        error.textContent = body.error || 'Sign in failed.';
+        error.hidden = false;
+      }
+    });
+  </script>
+</body>
+</html>

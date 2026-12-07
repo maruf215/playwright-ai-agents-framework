@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Accounts · Demo Bank</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header>
+    <a class="brand" href="/dashboard">Demo Bank</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/dashboard" aria-current="page">Accounts</a></li>
+        <li><a href="/transfer" data-testid="nav-transfer">Transfer</a></li>
+        <li><span data-testid="user-name"></span></li>
+        <li><button type="button" data-testid="logout-button">Log out</button></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <h1>Your accounts</h1>
+    <p>Welcome, <strong data-testid="welcome-name"></strong></p>
+    <section class="card" aria-labelledby="accounts-heading">
+      <h2 id="accounts-heading">Accounts overview</h2>
+      <table data-testid="accounts-table" aria-labelledby="accounts-heading">
+        <thead>
+          <tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col">Number</th><th scope="col" class="amount">Balance</th></tr>
+        </thead>
+        <tbody data-testid="accounts-list"></tbody>
+      </table>
+    </section>
+    <a href="/transfer" data-testid="transfer-link">Make a transfer</a>
+  </main>
+  <script src="/static/common.js"></script>
+  <script>
+    (async () => {
+      await initHeader();
+      const me = await api('/api/me');
+      document.querySelector('[data-testid="welcome-name"]').textContent = me.body.fullName;
+      const { body: accounts } = await api('/api/accounts');
+      document.querySelector('[data-testid="accounts-list"]').innerHTML = accounts.map((a) => `
+        <tr data-testid="account-row" data-account-id="${a.id}">
+          <td><a href="/account?id=${encodeURIComponent(a.id)}" data-testid="account-link">${escapeHtml(a.name)}</a></td>
+          <td data-testid="account-type">${escapeHtml(a.type)}</td>
+          <td data-testid="account-number">${escapeHtml(a.maskedNumber)}</td>
+          <td class="amount" data-testid="account-balance">${formatMoney(a.balance)}</td>
+        </tr>`).join('');
+    })();
+  </script>
+</body>
+</html>

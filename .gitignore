@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+
+# Playwright MCP / Test Agents session artifacts (browser snapshots, console logs)
+.playwright-mcp/
+
+# Claude Code personal settings (permissions are per developer)
+.claude/settings.local.json
+
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+credentials*.json
+secrets*.json
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+*.log

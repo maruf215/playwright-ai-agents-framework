@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Transfer · Demo Bank</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header>
+    <a class="brand" href="/dashboard">Demo Bank</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/dashboard">Accounts</a></li>
+        <li><a href="/transfer" aria-current="page" data-testid="nav-transfer">Transfer</a></li>
+        <li><span data-testid="user-name"></span></li>
+        <li><button type="button" data-testid="logout-button">Log out</button></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <h1>Transfer between your accounts</h1>
+    <div class="alert alert-success" role="status" data-testid="transfer-success" hidden></div>
+    <div class="alert alert-error" role="alert" data-testid="transfer-error" hidden></div>
+    <section class="card">
+      <form id="transfer-form" data-testid="transfer-form" aria-label="Transfer funds" novalidate>
+        <label for="fromAccount">From account</label>
+        <select id="fromAccount" name="fromAccountId" data-testid="from-account" aria-describedby="fromAccount-error">
+          <option value="">Select an account</option>
+        </select>
+        <p class="field-error" id="fromAccount-error" data-testid="from-account-error"></p>
+
+        <label for="toAccount">To account</label>
+        <select id="toAccount" name="toAccountId" data-testid="to-account" aria-describedby="toAccount-error">
+          <option value="">Select an account</option>
+        </select>
+        <p class="field-error" id="toAccount-error" data-testid="to-account-error"></p>
+
+        <label for="amount">Amount (USD)</label>
+        <input id="amount" name="amount" type="text" inputmode="decimal" data-testid="amount-input" aria-describedby="amount-error" />
+        <p class="field-error" id="amount-error" data-testid="amount-error"></p>
+
+        <label for="memo">Memo (optional)</label>
+        <input id="memo" name="memo" type="text" maxlength="60" data-testid="memo-input" />
+
+        <button type="submit" data-testid="send-money-submit">Send money</button>
+      </form>
+    </section>
+  </main>
+  <script src="/static/common.js"></script>
+  <script>
+    const fields = {
+      fromAccountId: { input: 'fromAccount', error: 'fromAccount-error' },
+      toAccountId: { input: 'toAccount', error: 'toAccount-error' },
+      amount: { input: 'amount', error: 'amount-error' },
+    };
+
+    function setErrors(errors = {}) {
+      for (const [key, f] of Object.entries(fields)) {
+        const msg = errors[key] || '';
+        document.getElementById(f.error).textContent = msg;
+        document.getElementById(f.input).setAttribute('aria-invalid', msg ? 'true' : 'false');
+      }
+    }
+
+    async function loadAccounts() {
+      const { body: accounts } = await api('/api/accounts');
+      for (const id of ['fromAccount', 'toAccount']) {
+        const select = document.getElementById(id);
+        const current = select.value;
+        select.innerHTML = '<option value="">Select an account</option>' + accounts.map((a) =>
+          `<option value="${a.id}">${escapeHtml(a.name)} (${a.maskedNumber}) – ${formatMoney(a.balance)}</option>`).join('');
+        select.value = current;
+      }
+    }
+
+    document.getElementById('transfer-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const success = document.querySelector('[data-testid="transfer-success"]');
+      const error = document.querySelector('[data-testid="transfer-error"]');
+      success.hidden = true; error.hidden = true;
+      setErrors();
+      const { status, body } = await api('/api/transfers', {
+        method: 'POST',
+        body: JSON.stringify({
+          fromAccountId: document.getElementById('fromAccount').value,
+          toAccountId: document.getElementById('toAccount').value,
+          amount: document.getElementById('amount').value,
+          memo: document.getElementById('memo').value,
+        }),
+      });
+      if (status === 201) {
+        success.textContent = `Transfer of ${formatMoney(body.amount)} complete. Reference: ${body.reference}`;
+        success.hidden = false;
+        e.target.reset();
+        await loadAccounts();
+      } else if (status === 422) {
+        setErrors(body.errors);
+        error.textContent = 'Please correct the errors below.';
+        error.hidden = false;
+      } else {
+        error.textContent = body.error || 'Transfer failed. Please try again.';
+        error.hidden = false;
+      }
+    });
+
+    (async () => { await initHeader(); await loadAccounts(); })();
+  </script>
+</body>
+</html>

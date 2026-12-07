@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Account details · Demo Bank</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header>
+    <a class="brand" href="/dashboard">Demo Bank</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/dashboard">Accounts</a></li>
+        <li><a href="/transfer" data-testid="nav-transfer">Transfer</a></li>
+        <li><span data-testid="user-name"></span></li>
+        <li><button type="button" data-testid="logout-button">Log out</button></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <a href="/dashboard" data-testid="back-to-accounts">&larr; Back to accounts</a>
+    <div class="alert alert-error" role="alert" data-testid="account-error" hidden></div>
+    <section class="card" data-testid="account-details" aria-labelledby="account-name" hidden>
+      <h1 id="account-name" data-testid="account-name"></h1>
+      <dl>
+        <dt>Type</dt><dd data-testid="account-type"></dd>
+        <dt>Account number</dt><dd data-testid="account-number"></dd>
+        <dt>Available balance</dt><dd data-testid="account-balance"></dd>
+      </dl>
+    </section>
+    <section class="card" aria-labelledby="tx-heading" data-testid="transactions-section" hidden>
+      <h2 id="tx-heading">Recent transactions</h2>
+      <p data-testid="no-transactions" hidden>No transactions yet.</p>
+      <table data-testid="transactions-table" aria-labelledby="tx-heading">
+        <thead><tr><th scope="col">Date</th><th scope="col">Reference</th><th scope="col">Description</th><th scope="col" class="amount">Amount</th></tr></thead>
+        <tbody data-testid="transactions-list"></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="/static/common.js"></script>
+  <script>
+    (async () => {
+      await initHeader();
+      const id = new URLSearchParams(location.search).get('id') || '';
+      const { ok, body } = await api(`/api/accounts/${encodeURIComponent(id)}`);
+      if (!ok) {
+        const err = document.querySelector('[data-testid="account-error"]');
+        err.textContent = body.error || 'Unable to load account.';
+        err.hidden = false;
+        return;
+      }
+      document.title = `${body.name} · Demo Bank`;
+      document.querySelector('[data-testid="account-name"]').textContent = body.name;
+      document.querySelector('[data-testid="account-type"]').textContent = body.type;
+      document.querySelector('[data-testid="account-number"]').textContent = body.maskedNumber;
+      document.querySelector('[data-testid="account-balance"]').textContent = formatMoney(body.balance);
+      document.querySelector('[data-testid="account-details"]').hidden = false;
+      document.querySelector('[data-testid="transactions-section"]').hidden = false;
+      if (!body.transactions.length) {
+        document.querySelector('[data-testid="no-transactions"]').hidden = false;
+        document.querySelector('[data-testid="transactions-table"]').hidden = true;
+      } else {
+        document.querySelector('[data-testid="transactions-list"]').innerHTML = body.transactions.map((t) => `
+          <tr data-testid="transaction-row">
+            <td>${new Date(t.date).toLocaleDateString('en-US')}</td>
+            <td>${escapeHtml(t.reference)}</td>
+            <td>${escapeHtml(t.description)}</td>
+            <td class="amount">${formatMoney(t.amount)}</td>
+          </tr>`).join('');
+      }
+    })();
+  </script>
+</body>
+</html>
