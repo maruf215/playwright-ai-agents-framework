@@ -334,6 +334,8 @@ Prompt 1 (used in the previous session, before the restart that loaded the agent
 [PASTE PROMPT 1 HERE]
 ```
 
+*(Placeholder in the original prompt; the actual Prompt 1 text was provided in Prompt 12 and appears as Prompt 1 above.)*
+
 ### Prompt 12: approval to publish
 
 This prompt contains a fenced block of its own, so it is wrapped in `~~~~` fences here.
